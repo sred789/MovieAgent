@@ -1,0 +1,85 @@
+{
+  "name": "Movies This Week (Alamo Lakeline)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "f1a1c0e0-0001-0000-0000-000000000001",
+      "name": "Daily 8am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://host.docker.internal:8000/movies/this-week",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "f1a1c0e0-0002-0000-0000-000000000002",
+      "name": "Fetch /movies/this-week",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "language": "javaScript",
+        "jsCode": "const data = $input.first().json;\nconst movies = data.showing_this_week || [];\n\nconst fmt = (iso) => {\n  const d = new Date(iso + 'T00:00:00');\n  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });\n};\n\nconst rows = movies.map(m => {\n  const dates = m.show_dates.map(fmt).join(', ');\n  return `<tr>\n    <td style=\"padding:6px 12px;border-bottom:1px solid #eee;\"><strong>${m.title}</strong></td>\n    <td style=\"padding:6px 12px;border-bottom:1px solid #eee;\">${dates}</td>\n    <td style=\"padding:6px 12px;border-bottom:1px solid #eee;text-align:right;\">${m.session_count}</td>\n  </tr>`;\n}).join('');\n\nconst html = `<!doctype html>\n<html><body style=\"font-family:-apple-system,Segoe UI,sans-serif;color:#222;\">\n  <h2 style=\"margin-bottom:4px;\">Movies Showing This Week</h2>\n  <p style=\"color:#666;margin-top:0;\">Alamo Lakeline &middot; ${data.checked_on} → ${data.window_end} &middot; ${data.showing_count} titles</p>\n  <table style=\"border-collapse:collapse;width:100%;font-size:14px;\">\n    <thead>\n      <tr style=\"text-align:left;background:#fafafa;\">\n        <th style=\"padding:8px 12px;border-bottom:2px solid #ddd;\">Title</th>\n        <th style=\"padding:8px 12px;border-bottom:2px solid #ddd;\">Show dates</th>\n        <th style=\"padding:8px 12px;border-bottom:2px solid #ddd;text-align:right;\">Sessions</th>\n      </tr>\n    </thead>\n    <tbody>${rows}</tbody>\n  </table>\n  <p style=\"color:#999;font-size:12px;margin-top:16px;\">Scraped in ${data.elapsed_seconds}s from ${data.checked_movie_count} unique titles.</p>\n</body></html>`;\n\nconst subject = `🎬 ${data.showing_count} movies showing this week — Alamo Lakeline`;\n\nreturn [{ json: { subject, html, showing_count: data.showing_count } }];\n"
+      },
+      "id": "f1a1c0e0-0003-0000-0000-000000000003",
+      "name": "Format email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "your-smtp-user@example.com",
+        "toEmail": "you@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "id": "f1a1c0e0-0004-0000-0000-000000000004",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [920, 300],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CREDENTIAL_ID",
+          "name": "Movie Agent SMTP"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Daily 8am": {
+      "main": [[{ "node": "Fetch /movies/this-week", "type": "main", "index": 0 }]]
+    },
+    "Fetch /movies/this-week": {
+      "main": [[{ "node": "Format email", "type": "main", "index": 0 }]]
+    },
+    "Format email": {
+      "main": [[{ "node": "Send Email", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "",
+  "id": ""
+}

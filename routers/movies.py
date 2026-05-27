@@ -1,15 +1,18 @@
 from fastapi import APIRouter, Query
-from agents.movie_agent import get_leaving_soon, get_new_movies_with_overviews
+from agents.movie_agent import (
+    get_new_movies_with_overviews,
+    get_showing_this_week,
+)
 
 router = APIRouter()
 
 
-@router.get("/leaving-soon")
-def movies_leaving_soon(
+@router.get("/this-week")
+def movies_this_week(
     theater: str = Query("alamo_lakeline"),
-    days_ahead: int = Query(11),
+    days_ahead: int = Query(7),
 ):
-    return get_leaving_soon(theater, days_ahead)
+    return get_showing_this_week(theater, days_ahead)
 
 
 @router.get("/new")

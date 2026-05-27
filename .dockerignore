@@ -1,0 +1,15 @@
+.venv
+__pycache__
+*.pyc
+.git
+.gitignore
+.env
+.env.*
+data/
+*.db
+*.sqlite3
+alamo_*.json
+.DS_Store
+Dockerfile
+docker-compose.yml
+.dockerignore
